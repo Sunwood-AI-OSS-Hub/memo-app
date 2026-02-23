@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>メモ帳</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 min-h-screen">
+  <div class="container mx-auto max-w-2xl p-6">
+    <h1 class="text-3xl font-bold text-gray-800 mb-6">📝 メモ帳</h1>
+    
+    <!-- 入力エリア -->
+    <div class="bg-white rounded-lg shadow p-4 mb-6">
+      <input 
+        type="text" 
+        id="memoTitle" 
+        placeholder="タイトル" 
+        class="w-full border border-gray-300 rounded px-3 py-2 mb-3 focus:outline-none focus:ring-2 focus:ring-blue-500"
+      >
+      <textarea 
+        id="memoContent" 
+        placeholder="内容" 
+        rows="4"
+        class="w-full border border-gray-300 rounded px-3 py-2 mb-3 focus:outline-none focus:ring-2 focus:ring-blue-500"
+      ></textarea>
+      <button 
+        onclick="addMemo()"
+        class="bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600 transition"
+      >
+        追加
+      </button>
+    </div>
+    
+    <!-- メモ一覧 -->
+    <div id="memoList" class="space-y-3"></div>
+  </div>
+
+  <script>
+    // ローカルストレージから読み込み
+    function getMemos() {
+      const memos = localStorage.getItem('memos');
+      return memos ? JSON.parse(memos) : [];
+    }
+
+    // ローカルストレージに保存
+    function saveMemos(memos) {
+      localStorage.setItem('memos', JSON.stringify(memos));
+    }
+
+    // メモ追加
+    function addMemo() {
+      const title = document.getElementById('memoTitle').value.trim();
+      const content = document.getElementById('memoContent').value.trim();
+      
+      if (!title && !content) return;
+
+      const memos = getMemos();
+      memos.unshift({
+        id: Date.now(),
+        title: title || '無題',
+        content: content,
+        createdAt: new Date().toLocaleString('ja-JP')
+      });
+      
+      saveMemos(memos);
+      renderMemos();
+      
+      document.getElementById('memoTitle').value = '';
+      document.getElementById('memoContent').value = '';
+    }
+
+    // メモ削除
+    function deleteMemo(id) {
+      const memos = getMemos().filter(m => m.id !== id);
+      saveMemos(memos);
+      renderMemos();
+    }
+
+    // メモ表示
+    function renderMemos() {
+      const container = document.getElementById('memoList');
+      const memos = getMemos();
+      
+      if (memos.length === 0) {
+        container.innerHTML = '<p class="text-gray-500 text-center py-8">メモがありません</p>';
+        return;
+      }
+      
+      container.innerHTML = memos.map(memo => `
+        <div class="bg-white rounded-lg shadow p-4">
+          <div class="flex justify-between items-start">
+            <div class="flex-1">
+              <h3 class="font-bold text-gray-800">${escapeHtml(memo.title)}</h3>
+              <p class="text-gray-600 mt-1 whitespace-pre-wrap">${escapeHtml(memo.content)}</p>
+              <p class="text-gray-400 text-sm mt-2">${memo.createdAt}</p>
+            </div>
+            <button 
+              onclick="deleteMemo(${memo.id})"
+              class="text-red-500 hover:text-red-700 ml-2"
+            >🗑️</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // HTMLエスケープ
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    // 初期表示
+    renderMemos();
+  </script>
+</body>
+</html>
