@@ -2,6 +2,10 @@
 
 シンプルなメモ帳アプリ。ローカルストレージにデータを保存します。
 
+## デモ
+
+🔗 https://sunwood-ai-oss-hub.github.io/memo-app/
+
 ## 機能
 
 - メモの追加・削除
