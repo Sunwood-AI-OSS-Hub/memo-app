@@ -1,0 +1,65 @@
+name: Discord Notifications
+
+on:
+  issues:
+    types: [opened, closed]
+  pull_request:
+    types: [opened, closed, merged]
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Notify Discord
+        env:
+          WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+        run: |
+          EVENT="${{ github.event_name }}"
+          ACTION="${{ github.event.action }}"
+
+          if [ "$EVENT" = "issues" ]; then
+            TITLE="${{ github.event.issue.title }}"
+            URL="${{ github.event.issue.html_url }}"
+            USER="${{ github.event.issue.user.login }}"
+            NUMBER="#${{ github.event.issue.number }}"
+            if [ "$ACTION" = "opened" ]; then
+              COLOR=5814783
+              DESC="新しいIssueが作成されました"
+            else
+              COLOR=14540253
+              DESC="Issueがクローズされました"
+            fi
+          else
+            TITLE="${{ github.event.pull_request.title }}"
+            URL="${{ github.event.pull_request.html_url }}"
+            USER="${{ github.event.pull_request.user.login }}"
+            NUMBER="#${{ github.event.pull_request.number }}"
+            if [ "$ACTION" = "opened" ]; then
+              COLOR=5814783
+              DESC="新しいPull Requestが作成されました"
+            elif [ "$ACTION" = "merged" ]; then
+              COLOR=3148391
+              DESC="Pull Requestがマージされました"
+            else
+              COLOR=14540253
+              DESC="Pull Requestがクローズされました"
+            fi
+          fi
+
+          curl -X POST "$WEBHOOK_URL" \
+            -H "Content-Type: application/json" \
+            -d "{
+              \"embeds\": [{
+                \"title\": \"$NUMBER $TITLE\",
+                \"url\": \"$URL\",
+                \"description\": \"$DESC\",
+                \"color\": $COLOR,
+                \"author\": {
+                  \"name\": \"$USER\",
+                  \"icon_url\": \"https://github.com/$USER.png\"
+                },
+                \"footer\": {
+                  \"text\": \"memo-app\"
+                }
+              }]
+            }"
